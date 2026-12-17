@@ -1,0 +1,218 @@
+import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+test("isolated admin flow using local Auth and TUS doubles", async ({
+  page,
+}) => {
+  await page.route(/\.supabase\.co\//, (route) => route.abort());
+  page.setDefaultTimeout(8500);
+  page.on("pageerror", (e) => console.log(e.message.slice(0, 200)));
+  page.on("dialog", (d) => d.accept());
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const input = (name: string) => page.getByLabel(name, { exact: true });
+  const saved = async () => {
+    await button("저장").click();
+    await expect(page.locator(".dock [role=status]")).toContainText(
+      "저장 완료",
+    );
+  };
+  await page.goto("/admin/login");
+  await input("이메일").fill("reader@example.test");
+  await input("비밀번호").fill(randomUUID());
+  await button("로그인").click();
+  await expect(page.locator("form [role=alert]")).toContainText("허용 목록");
+  await input("이메일").fill("editor@example.test");
+  await button("로그인").click();
+  await expect(page.getByText("전체 프로젝트")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("전체 프로젝트")).toBeVisible();
+  await page.screenshot({ path: ".local/screens/dashboard.png" });
+  await page.goto("/admin/projects/new");
+  await input("프로젝트명").fill("검증용 프로젝트");
+  await input("URL 슬러그").fill("browser-check");
+  await input("외부 사이트").fill(
+    "https://github.com/EdgeRunner107/Kallashinikov",
+  );
+  await page
+    .locator("input[multiple]")
+    .setInputFiles(["public/samples/sheet.webp", "public/samples/led.webp"]);
+  await expect(page.locator(".sortable")).toHaveCount(2, { timeout: 12000 });
+  await page
+    .locator(".sortable")
+    .first()
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles("public/samples/report.webp");
+  await expect(page.locator(".sortable").first()).toContainText("업로드 완료");
+  await page
+    .locator("label")
+    .filter({ hasText: "+ 동영상 업로드" })
+    .locator("input")
+    .setInputFiles("public/samples/chart.mp4");
+  await expect(page.locator(".sortable")).toHaveCount(3);
+  await page
+    .locator(".sortable")
+    .last()
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles("public/samples/score.mp4");
+  await expect(page.locator(".sortable").last()).toContainText("업로드 완료");
+  await button("+ YouTube 추가").click();
+  await input("YouTube URL").fill("https://youtu.be/M7lc1UVf-VE");
+  await page
+    .locator(".sortable")
+    .first()
+    .getByText("끝", { exact: true })
+    .click();
+  await button("임시저장").click();
+  await expect(page).toHaveURL(/projects\/[0-9a-f-]{36}/);
+  await expect(page.locator(".sortable")).toHaveCount(4);
+  await expect(
+    page.locator(".sortable").first().locator(".thumb.large img"),
+  ).toBeVisible();
+  await page.screenshot({ path: ".local/screens/edit.png" });
+  await page.locator(".sortable").first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".local/screens/media.png" });
+  await button("저장 및 공개").click();
+  await expect(page.locator(".dock [role=status]")).toHaveText("저장 완료");
+  await page.goto("/");
+  await expect(page.locator(".project")).toHaveCount(1);
+  await page.locator(".hud").first().click();
+  await button("다음 미디어").click();
+  await page.waitForFunction(
+    () => document.querySelector("video")?.readyState === 4,
+    null,
+    { timeout: 6000 },
+  );
+  await button("다음 미디어").click();
+  await expect(page.locator("iframe")).toHaveAttribute(
+    "src",
+    /embed\/M7lc1UVf-VE/,
+  );
+  await expect(page.getByText("YouTube에서 열기")).toHaveAttribute(
+    "href",
+    "https://youtu.be/M7lc1UVf-VE",
+  );
+  await page.waitForTimeout(2400);
+  const frame = page
+    .frames()
+    .find((f) => f.url().includes("youtube-nocookie.com/embed"));
+  console.log(
+    "YouTube player state",
+    await frame
+      ?.evaluate(() => {
+        const v = document.querySelector("video");
+        return v?.currentTime || document.body.innerText.slice(0, 100);
+      })
+      .catch(() => "unavailable"),
+  );
+  await page.keyboard.press("Escape");
+  await page.goto("/projects/browser-check");
+  await expect(page.getByRole("link", { name: "사이트 방문" })).toHaveAttribute(
+    "href",
+    "https://github.com/EdgeRunner107/Kallashinikov",
+  );
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "사이트 방문" }).click();
+  const external = await opened;
+  await external.waitForURL("https://github.com/EdgeRunner107/Kallashinikov", {
+    waitUntil: "commit",
+  });
+  await external.close();
+  await page.goto("/admin/projects");
+  await page.locator(".sortable").last().getByText("↑5").click();
+  await expect(page.locator(".sortable").first()).toContainText("검증용");
+  await saved();
+  await page.reload();
+  await expect(page.locator(".sortable").first()).toContainText("검증용");
+  await page
+    .locator('[id^="DndLiveRegion"]')
+    .first()
+    .waitFor({ state: "attached" });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  const drag = page.locator(".handle").first(),
+    rect = (await page.locator(".handle").nth(1).boundingBox())!;
+
+  await drag.hover();
+  await page.mouse.down();
+  await page.mouse.move(rect.x + 16, rect.y + 12, { steps: 25 });
+  await page.waitForTimeout(300);
+
+  await page.screenshot({ path: ".local/screens/drag.png" });
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+
+  await expect(page.locator(".sortable").nth(1)).toContainText("검증용");
+  await saved();
+  await page.screenshot({ path: ".local/screens/list.png" });
+  await page
+    .locator(".sortable")
+    .nth(1)
+    .getByText("수정", { exact: true })
+    .click();
+  await page
+    .getByRole("combobox", { name: "공개 상태" })
+    .selectOption("private");
+  await saved();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.reload();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+  await page.screenshot({ path: ".local/screens/mobile-edit.png" });
+  await page.goto("/");
+  await expect(page.locator(".project")).toHaveCount(0);
+  for (const name of [
+    "hero",
+    "settings",
+    "navigation",
+    "about",
+    "contact",
+    "gallery",
+  ]) {
+    await page.goto("/admin/" + name);
+    await expect(page.locator("main h1")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(360);
+  }
+  await page.goto("/admin/design");
+  await page.locator('input[type="color"]').first().fill("#07080a");
+  await button("미리보기").click();
+  await expect(page.locator(".site")).toHaveCSS(
+    "background-color",
+    "rgb(7, 8, 10)",
+  );
+  await button("미리보기 닫기 ×").click();
+  await saved();
+  await page.reload();
+  await expect(page.locator('input[type="color"]').first()).toHaveValue(
+    "#07080a",
+  );
+  await page.screenshot({ path: ".local/screens/design.png" });
+  await page.goto("/admin/projects");
+  await page
+    .locator(".sortable")
+    .filter({ hasText: "검증용" })
+    .getByText("수정", { exact: true })
+    .click();
+  await page
+    .getByRole("combobox", { name: "소속 프로젝트" })
+    .first()
+    .selectOption({ label: "자동엑셀" });
+  await saved();
+  await page.reload();
+  await expect(page.locator(".sortable")).toHaveCount(3);
+  await page.goto("/admin/projects");
+  await page
+    .locator(".sortable")
+    .filter({ hasText: "검증용" })
+    .getByText("삭제")
+    .click();
+  await saved();
+  await page.reload();
+  await expect(page.locator(".sortable")).toHaveCount(5);
+  await button("로그아웃").click();
+  await expect(page).toHaveURL(/login$/);
+});
