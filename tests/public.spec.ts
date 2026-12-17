@@ -72,8 +72,8 @@ test("public navigation, mixed gallery, player teardown and access control", asy
   await page.goto("/work");
   await expect(page.locator(".project")).toHaveCount(5);
   await page.goto("/admin/design");
-  await expect(page).toHaveURL(/admin\/login/);
-  await expect(page.getByRole("heading")).toContainText("관리자 로그인");
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading")).toContainText("ADMIN ACCESS");
   await page.screenshot({ path: ".local/screens/login.png" });
   expect(
     (

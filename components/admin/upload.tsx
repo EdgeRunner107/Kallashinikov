@@ -6,23 +6,14 @@ import {
   bucket,
   publicBucket,
   maxBytes,
-  filePattern,
 } from "@/lib/model";
-import { client } from "./auth";
+
 import { Photo } from "../media";
 import { UploadCloud } from "lucide-react";
 export const UploadContext = createContext<{
   busy: (flag: boolean) => void;
   track: (path: string) => void;
 }>({ busy: () => {}, track: () => {} });
-const types: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/gif": "gif",
-  "image/webp": "webp",
-  "video/mp4": "mp4",
-  "video/webm": "webm",
-};
 async function upload(
   file: File,
   folder: string,
@@ -30,14 +21,27 @@ async function upload(
 ) {
   const isPublic = ["branding", "icons"].includes(folder);
   const id = isPublic ? publicBucket : bucket;
-  const path = folder + "/" + crypto.randomUUID() + "." + types[file.type];
-  const location = "/files/" + (isPublic ? "public" : "private") + "/" + path;
-  if (!filePattern.test(location)) throw new Error("업로드 경로 오류");
-  const db = client();
-  const {
-    data: { session },
-  } = await db.auth.getSession();
-  if (!session) throw new Error("로그인이 필요합니다.");
+  async function request(action: string, path?: string) {
+    const res = await fetch("/api/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action,
+        path,
+        folder,
+        type: file.type,
+        size: file.size,
+      }),
+    });
+    if (!res.ok)
+      throw Error(
+        res.status === 403
+          ? "관리자 로그인이 필요합니다."
+          : "파일 저장 요청을 확인하지 못했습니다.",
+      );
+    return res.json();
+  }
+  const { path, token } = await request("prepare");
   const { Upload } = await import("tus-js-client");
   await new Promise<void>((resolve, reject) => {
     new Upload(file, {
@@ -45,9 +49,9 @@ async function upload(
         process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(
           ".supabase.co",
           ".storage.supabase.co",
-        ) + "/storage/v1/upload/resumable",
+        ) + "/storage/v1/upload/resumable/sign",
       headers: {
-        authorization: "Bearer " + session.access_token,
+        "x-signature": token,
         apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
       },
       metadata: {
@@ -60,16 +64,14 @@ async function upload(
       retryDelays: [0, 1500, 4000, 9000],
       uploadDataDuringCreation: true,
       removeFingerprintOnSuccess: true,
+      storeFingerprintForResuming: false,
       onProgress: (sent, total) => progress(Math.round((100 * sent) / total)),
       onSuccess: () => resolve(),
       onError: () =>
         reject(new Error("업로드 실패 · 파일 용량과 저장 권한을 확인하세요.")),
     }).start();
   });
-  const { data, error } = await db.storage.from(id).info(path);
-  if (error || !data || Number(data.size ?? data.metadata?.size) !== file.size)
-    throw new Error("저장한 파일을 확인하지 못했습니다.");
-  return location;
+  return (await request("verify", path)).location as string;
 }
 export function Uploader({
   label,

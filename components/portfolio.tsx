@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useState, useEffect, type CSSProperties } from "react";
 import {
-  ArrowDown,
   ArrowUpRight,
   ArrowLeft,
   ArrowRight,
@@ -22,30 +21,12 @@ import {
 import { type Site, type Project, type Media, num, https } from "@/lib/model";
 import { Gallery, Photo } from "./media";
 
-function Action({
-  href,
-  children,
-  variant = "",
-  down = false,
-}: {
-  href: string;
-  children: React.ReactNode;
-  variant?: string;
-  down?: boolean;
-}) {
-  return (
-    <Link
-      className={"action " + variant}
-      href={href}
-      {...(https(href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-    >
-      <span>
-        {children} {down ? <ArrowDown /> : <ArrowUpRight />}
-      </span>
-      <i />
-    </Link>
-  );
-}
+import {
+  CyberButton,
+  CyberIconButton,
+  CyberSectionTitle,
+  CyberCounter,
+} from "./cyber";
 export function Brand({ settings: s }: { settings?: Site["settings"] }) {
   return (
     <Link href="/" className="brand">
@@ -73,14 +54,14 @@ function Header({ site, path }: { site: Site; path: string }) {
     <header className={(open ? "open " : "") + (sticky ? "sticky" : "")}>
       <div className="bar">
         <Brand settings={site.settings} />
-        <button
+        <CyberIconButton
           className="menu"
           aria-expanded={open}
           aria-label="메뉴"
           onClick={() => toggle(!open)}
         >
           {open ? <X /> : <Menu />}
-        </button>
+        </CyberIconButton>
         <nav>
           {site.navigation
             .filter((v) => v.is_visible)
@@ -151,6 +132,7 @@ function Hero({ hero: h }: { hero: Site["settings"]["hero_settings"] }) {
           {[h.top, h.bottom].map((t, i) => (
             <span
               key={i}
+              data-text={t}
               style={
                 {
                   "--shrink": Math.min(1, 9 / Math.max(t.length, 1)),
@@ -163,39 +145,29 @@ function Hero({ hero: h }: { hero: Site["settings"]["hero_settings"] }) {
         </h1>
         <div className="actions">
           {h.primary && (
-            <Action href={h.primaryHref} down>
+            <CyberButton href={h.primaryHref} down>
               {h.primary}
-            </Action>
+            </CyberButton>
           )}
           {h.secondary && (
-            <Action href={h.secondaryHref} variant="cyan">
+            <CyberButton href={h.secondaryHref} variant="secondary">
               {h.secondary}
-            </Action>
+            </CyberButton>
           )}
         </div>
       </div>
     </section>
   );
 }
-function Heading({ text, count }: { text: string; count?: number }) {
-  return (
-    <div className="heading">
-      <h2>{text}</h2>
-      {count !== undefined && <b>{num(count)}</b>}
-      <div />
-      <i />
-    </div>
-  );
-}
 function Projects({ site }: { site: Site }) {
   return (
     <section className="projects" id="projects">
-      <Heading text="PROJECTS" count={site.projects.length} />
+      <CyberSectionTitle text="PROJECTS" count={site.projects.length} />
       {site.projects.map((p, i) => (
         <article key={p.id} className="project">
           <div className="info">
             <div className="seq">
-              {num(i + 1)}
+              <CyberCounter value={i + 1} />
               {p.is_featured && <span aria-label="대표 프로젝트"> ★</span>}
             </div>
             <h3
@@ -210,9 +182,9 @@ function Projects({ site }: { site: Site }) {
               <small>{p.technologies.join(" · ")}</small>
             )}
             {p.show_detail_button && (
-              <Action href={"/projects/" + p.slug} variant="outline">
+              <CyberButton href={"/projects/" + p.slug} variant="outline">
                 상세보기
-              </Action>
+              </CyberButton>
             )}
           </div>
           <Gallery
@@ -296,12 +268,12 @@ function Detail({ site, p }: { site: Site; p: Project }) {
           )}
           <div className="actions">
             {p.external_url && (
-              <Action href={p.external_url}>사이트 방문</Action>
+              <CyberButton href={p.external_url}>사이트 방문</CyberButton>
             )}
             {p.github_url && (
-              <Action href={p.github_url} variant="cyan">
+              <CyberButton href={p.github_url} variant="secondary">
                 GitHub
-              </Action>
+              </CyberButton>
             )}
           </div>
         </div>
@@ -354,7 +326,7 @@ function About({ site }: { site: Site }) {
     }));
   return (
     <main className="inner">
-      <Heading text="ABOUT" />
+      <CyberSectionTitle text="ABOUT" />
       <div className="feature">
         <div>
           <span className="kicker">{a.job_title}</span>
@@ -376,9 +348,9 @@ function About({ site }: { site: Site }) {
                 </section>
               ),
           )}
-          <Action href="/contact" variant="cyan">
+          <CyberButton href="/contact" variant="secondary">
             CONTACT
-          </Action>
+          </CyberButton>
         </div>
         {a.profile_image_path ? (
           <div className="cover">
@@ -403,7 +375,7 @@ function Contact({ site }: { site: Site }) {
   const rows = site.contacts.filter((c) => c.is_visible);
   return (
     <main className="inner">
-      <Heading text="CONTACT" />
+      <CyberSectionTitle text="CONTACT" />
       <div className="contacts">
         {rows.map((c) => {
           const Icon =
@@ -430,7 +402,7 @@ function Contact({ site }: { site: Site }) {
                 <ArrowUpRight />
               </a>
               {c.type === "email" && (
-                <button
+                <CyberIconButton
                   aria-label="이메일 복사"
                   onClick={async () => {
                     await navigator.clipboard.writeText(c.value);
@@ -439,16 +411,16 @@ function Contact({ site }: { site: Site }) {
                   }}
                 >
                   {copied === c.id ? <Check /> : <Copy />}
-                </button>
+                </CyberIconButton>
               )}
             </div>
           );
         })}
         {!rows.length && <p className="empty">공개된 연락처가 없습니다.</p>}
       </div>
-      <Action href="/#projects" variant="cyan">
+      <CyberButton href="/#projects" variant="secondary">
         PROJECTS
-      </Action>
+      </CyberButton>
     </main>
   );
 }
@@ -467,6 +439,11 @@ export function Portfolio({
   const sample = p?.sample || site.projects.some((p) => p.sample);
   const style = {
     "--bg": t.bg,
+    "--color-primary": t.primary,
+    "--color-pink": t.pink,
+    "--color-cyan": t.cyan,
+    "--color-background": t.bg,
+    "--color-white": t.text,
     "--pink": t.pink,
     "--cyan": t.cyan,
     "--text": t.text,

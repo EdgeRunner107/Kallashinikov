@@ -12,15 +12,15 @@
   display: grid;
   place-items: center;
   background:
-    linear-gradient(#02020588, #020205e6),
-    url(/seoul.webp) 73% center/cover;
+    linear-gradient(#03030577, #030305d9),
+    url(/neon-city.webp) 72% center/cover;
   padding: 15px;
 }
 .cms.panel,
 .cms .panel,
 .sortable {
   border: 1px solid var(--border);
-  background: #0b101b;
+  background: var(--color-surface);
   padding: 24px;
   margin-bottom: 22px;
 }
@@ -29,7 +29,7 @@
   display: grid;
   gap: 20px;
   background: #050811f2;
-  border-top: 2px solid var(--pink);
+  border-top: 2px solid var(--color-primary);
   padding: clamp(20px, 4vw, 40px);
   box-shadow: 0 0 50px #04020c;
 }
@@ -75,7 +75,7 @@
 .cms textarea,
 .cms select {
   width: 100%;
-  border-radius: 3px;
+  border-radius: 0;
   padding: 10px 12px;
   background: #040710;
   border: 1px solid #30425c;
@@ -141,23 +141,23 @@
 .cms .tools .primary,
 .closePreview {
   color: #041222;
-  background: var(--cyan);
-  border-color: var(--cyan);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
 }
 .cms .publish {
-  background: #d50066;
-  border-color: var(--pink);
+  background: #181804;
+  border-color: var(--color-primary);
   color: white;
 }
 .cms .danger,
 .cms [role="alert"] {
-  color: #ff75a9;
+  color: var(--pink);
 }
 .admin {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
   min-height: 100svh;
-  background: #04070e;
+  background: var(--color-background);
 }
 .admin aside {
   padding: 24px 18px;
@@ -181,9 +181,9 @@
 }
 .admin nav .active,
 .admin nav a:hover {
-  color: var(--cyan);
-  background: #00f5ff10;
-  box-shadow: inset 2px 0 var(--cyan);
+  color: var(--color-primary);
+  background: #fcee0912;
+  box-shadow: inset 2px 0 var(--color-primary);
 }
 .admin main {
   padding: 38px clamp(18px, 4vw, 72px) 0;
@@ -200,7 +200,7 @@
 .admin main > small {
   font: 700 13px var(--mono);
   letter-spacing: 0.12em;
-  color: var(--pink);
+  color: var(--color-primary);
 }
 .admin .tools,
 .moves {
@@ -300,7 +300,7 @@
   padding: 15px 0;
   background: #04070efa;
   box-shadow:
-    0 -1px var(--pink),
+    0 -1px var(--color-primary),
     0 -16px 20px #04070e88;
 }
 .dock [role="status"] {
@@ -424,5 +424,118 @@
   .cms select,
   .cms textarea {
     font-size: 16px;
+  }
+}
+.cms.panel,
+.cms .panel,
+.sortable {
+  background-image:
+    linear-gradient(var(--color-primary), var(--color-primary)),
+    linear-gradient(var(--color-primary), var(--color-primary)),
+    linear-gradient(var(--cyan), var(--cyan)),
+    linear-gradient(var(--cyan), var(--cyan));
+  background-size:
+    16px 2px,
+    2px 16px,
+    16px 2px,
+    2px 16px;
+  background-position:
+    left top,
+    left top,
+    right bottom,
+    right bottom;
+  background-repeat: no-repeat;
+}
+.cms button:not(.action),
+.cms .tools a,
+.upload label,
+.closePreview {
+  clip-path: polygon(
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%,
+    0 8px
+  );
+}
+.cms .toggle input[type="checkbox"] {
+  appearance: none;
+  width: 44px;
+  height: 22px;
+  padding: 2px;
+  background: #121928;
+  border-color: #3f5066;
+  cursor: pointer;
+}
+.cms .toggle input:before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: #748098;
+  transition: transform 0.18s;
+}
+.cms .toggle input[type="checkbox"]:checked {
+  border-color: var(--cyan);
+  background: #00ffff14;
+  box-shadow: 0 0 9px #00ffff33;
+}
+.cms .toggle input:checked:before {
+  transform: translateX(23px);
+  background: var(--cyan);
+}
+.cms .danger {
+  border-color: var(--pink);
+}
+.login .panel {
+  background-color: #06060bee;
+  box-shadow: 0 0 45px #0009;
+  width: min(465px, 100%);
+  min-width: 0;
+}
+.login h1 {
+  color: var(--color-primary);
+  font: 900 clamp(20px, 5.6vw, 31px)/1.15 var(--display);
+  transform: skew(-9deg);
+  margin: 12px 0 4px;
+}
+.login .field {
+  font: 700 14px var(--mono);
+  letter-spacing: 0.14em;
+}
+.login .field input {
+  font-size: 20px;
+  letter-spacing: 0.16em;
+  height: 52px;
+}
+.login .action.primary {
+  padding: 0;
+  background: none;
+  border: none;
+  display: flex;
+  --cut: 14px;
+}
+.login .action span {
+  font-size: 17px;
+  width: 100%;
+  min-height: 52px;
+  background: var(--color-primary);
+  color: #030305;
+}
+.login .action span:after {
+  background: var(--color-primary);
+}
+.login [role="alert"] b {
+  display: block;
+  letter-spacing: 0.16em;
+  font: 700 16px var(--mono);
+}
+@media (max-width: 500px) {
+  .login .panel {
+    padding: 26px 20px;
+  }
+  .login .brand {
+    font-size: clamp(12px, 3.8vw, 16px);
   }
 }

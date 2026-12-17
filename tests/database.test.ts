@@ -6,15 +6,7 @@ import { schema, changes, Site } from "../lib/model";
 
 test("migration, RLS, ordered atomic save, moves, rollback and deletion", async () => {
   const db = new PGlite();
-  await db.exec(`create role anon; create role authenticated;
- create schema auth;create schema storage;
- create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
- create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
- create table storage.objects(bucket_id text,name text,metadata jsonb);
- alter table storage.objects enable row level security;
- create function storage.allow_only_operation(op text) returns boolean language sql as $$select op='object.get_authenticated'$$;
- grant usage on schema storage,auth to anon,authenticated;
- grant select, insert, delete on storage.objects to anon, authenticated;`);
+  await db.exec(await readFile("tests/storage.sql", "utf8"));
   await db.exec(await readFile("supabase/001_portfolio.sql", "utf8"));
   async function snapshot() {
     return schema.parse(
@@ -30,7 +22,6 @@ test("migration, RLS, ordered atomic save, moves, rollback and deletion", async 
       "select public.ksh_portfolio_save($1,$2,$3)",
       Object.values(changes(prev, next)),
     );
-  const uid = "aaaabbbb-cccc-4ddd-8eee-000000000000";
   await db.exec("set role anon");
   const pub = await snapshot();
   assert.equal(pub.projects.length + pub.media.length, 0);
@@ -38,13 +29,11 @@ test("migration, RLS, ordered atomic save, moves, rollback and deletion", async 
   await db.exec("set role authenticated");
   await assert.rejects(save(pub, pub));
   await assert.rejects(
-    db.query("insert into ksh_portfolio_admin_users(user_id) values ($1)", [
-      uid,
-    ]),
+    db.query(
+      "insert into storage.objects(bucket_id,name) values ('ksh-portfolio-private','gallery/test.webp')",
+    ),
   );
-  await db.exec(
-    `reset role;insert into ksh_portfolio_admin_users(user_id) values ('${uid}');set test.uid='${uid}';set role authenticated;`,
-  );
+  await db.exec("set role service_role");
   const old = await snapshot(),
     next = structuredClone(old);
   const object =
@@ -56,12 +45,6 @@ test("migration, RLS, ordered atomic save, moves, rollback and deletion", async 
   await db.query(
     "insert into storage.objects(bucket_id,name) values ('ksh-portfolio-private',$1)",
     [object],
-  );
-  await assert.rejects(
-    db.query(
-      "insert into storage.objects(bucket_id,name) values ('ksh-portfolio-public',$1)",
-      [object],
-    ),
   );
   next.media[8].file_path = "/files/private/" + object;
   const visibleObjects = async () =>
@@ -75,8 +58,13 @@ test("migration, RLS, ordered atomic save, moves, rollback and deletion", async 
   await save(old, next);
   await assert.rejects(save(old, next), /revision_conflict/);
   assert.equal(
-    (await db.query("delete from storage.objects returning name")).rows.length,
-    0,
+    (
+      await db.query<{ linked: boolean }>(
+        "select ksh_portfolio_referenced($1) as linked",
+        [next.media[8].file_path],
+      )
+    ).rows[0].linked,
+    true,
   );
   const saved = await snapshot();
   assert.equal(saved.projects[0].id, next.projects[0].id);
@@ -87,7 +75,7 @@ test("migration, RLS, ordered atomic save, moves, rollback and deletion", async 
   const invalid = structuredClone(saved);
   invalid.media[0].project_id = crypto.randomUUID();
   await assert.rejects(save(saved, invalid), /media_parent_mismatch/);
-  await db.exec("reset role;set test.uid='';set role anon");
+  await db.exec("set role anon");
   const visible = await snapshot();
   assert.equal(visible.projects.length, 1);
   assert.equal(visible.media.length, 2);
@@ -98,13 +86,13 @@ test("migration, RLS, ordered atomic save, moves, rollback and deletion", async 
       [object],
     ),
   );
-  await db.exec(`reset role;set test.uid='${uid}';set role authenticated`);
+  await db.exec(`set role service_role`);
   const hidden = structuredClone(saved);
   hidden.projects[0].status = "private";
   await save(saved, hidden);
-  await db.exec("reset role;set test.uid='';set role anon");
+  await db.exec("set role anon");
   assert.equal(await visibleObjects(), 0);
-  await db.exec(`reset role;set test.uid='${uid}';set role authenticated`);
+  await db.exec(`set role service_role`);
   const last = await snapshot();
   await save(last, { ...last, projects: [], media: [] });
   assert.equal(

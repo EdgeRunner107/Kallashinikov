@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import "server-only";
+import { hasSession } from "./session";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { prefix, schema } from "./model";
@@ -8,45 +8,29 @@ import example from "./preview.json";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
-export async function session() {
-  const jar = await cookies();
-  return createServerClient(url, key, {
-    cookies: {
-      getAll: () => jar.getAll(),
-      setAll(list) {
-        try {
-          for (const { name, value, options } of list)
-            jar.set(name, value, options);
-        } catch {
-          /* The proxy handles refresh on Server Component requests. */
-        }
-      },
+function connect(token: string) {
+  return createClient(url, token, {
+    auth: {
+      persistSession: false,
+      detectSessionInUrl: false,
+      autoRefreshToken: false,
     },
   });
 }
 export const admin = cache(async () => {
-  if (!url || !key) return null;
-  const db = await session();
-  const {
-    data: { user },
-  } = await db.auth.getUser();
-  if (!user) return null;
-  const { data } = await db.rpc(prefix + "is_admin");
-  return data === true ? db : null;
+  if (!(await hasSession())) return null;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!secret || !url) throw Error("서버 전용 Supabase 설정을 확인하세요.");
+  return connect(secret);
 });
-export async function snapshot(db: Awaited<ReturnType<typeof session>>) {
+export async function snapshot(db: ReturnType<typeof connect>) {
   const { data, error } = await db.rpc(prefix + "snapshot");
   if (error) throw new Error("포트폴리오를 불러오지 못했습니다. " + error.code);
   return schema.parse(data);
 }
 const live = unstable_cache(
-  async () =>
-    snapshot(
-      createClient(url, key, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      }),
-    ),
-  ["portfolio-public-v1"],
+  async () => snapshot(connect(key)),
+  ["portfolio-public-v2"],
   { tags: ["portfolio"], revalidate: 60 },
 );
 export const visit = cache(async () => {

@@ -1,3 +1,4 @@
+import { sameOrigin } from "@/lib/session";
 import { admin, snapshot } from "@/lib/db";
 import {
   bucket,
@@ -14,13 +15,7 @@ import { NextRequest, NextResponse } from "next/server";
 export async function POST(req: NextRequest) {
   const fail = (error: string, status = 400) =>
     NextResponse.json({ error }, { status });
-  const origin = req.headers.get("origin") || "";
-  if (
-    !URL.canParse(origin) ||
-    new URL(origin).host !== req.headers.get("host") ||
-    !req.headers.get("content-type")?.startsWith("application/json")
-  )
-    return fail("잘못된 요청입니다.", 403);
+  if (!sameOrigin(req)) return fail("잘못된 요청입니다.", 403);
   const db = await admin();
   if (!db) return fail("관리자 로그인이 필요합니다.", 403);
   const raw = await req.json().catch(() => null);
@@ -72,8 +67,18 @@ export async function POST(req: NextRequest) {
       .filter((p) => p.startsWith("/files/" + scope + "/"))
       .map((p) => p.split("/").slice(3).join("/"));
     if (paths.length) {
-      const removed = await db.storage.from(id).remove(paths);
-      if (removed.error || removed.data.length !== paths.length)
+      // A service key bypasses RLS. Recheck all live references before cleanup.
+      const safe: string[] = [];
+      for (const name of paths) {
+        const { data: linked, error } = await db.rpc(prefix + "referenced", {
+          path: "/files/" + scope + "/" + name,
+        });
+        if (!error && linked === false) safe.push(name);
+        if (error) cleanupFailed = true;
+      }
+      if (!safe.length) continue;
+      const removed = await db.storage.from(id).remove(safe);
+      if (removed.error || removed.data.length !== safe.length)
         cleanupFailed = true;
     }
   }

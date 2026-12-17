@@ -16,6 +16,8 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Trash2 } from "lucide-react";
+import { CyberInput } from "../cyber";
+export { CyberToggle as Toggle } from "../cyber";
 import { move } from "@/lib/model";
 
 export function Field({
@@ -52,7 +54,7 @@ export function Field({
           onChange={(e) => onChange(e.target.value)}
         />
       ) : (
-        <input
+        <CyberInput
           type={type}
           min={min}
           max={max}
@@ -86,26 +88,6 @@ export function Select<T extends string>({
           </option>
         ))}
       </select>
-    </label>
-  );
-}
-export function Toggle({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <label className="toggle">
-      <input
-        type="checkbox"
-        checked={value}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      {label}
     </label>
   );
 }
@@ -149,7 +131,7 @@ function SortRow({
         >
           <GripVertical size={18} />
         </button>
-        <input
+        <CyberInput
           type="number"
           key={index}
           min="1"
@@ -268,7 +250,7 @@ export function Strings({
       <span>{label}</span>
       {values.map((v, i) => (
         <div key={i} className="tools">
-          <input
+          <CyberInput
             aria-label={label + " " + (i + 1)}
             value={v}
             onChange={(e) =>
@@ -293,7 +275,7 @@ export function Strings({
         </div>
       ))}
       <div className="tools">
-        <input
+        <CyberInput
           value={text}
           placeholder="쉼표로 여러 항목 추가"
           onChange={(e) => set(e.target.value)}

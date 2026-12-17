@@ -1,15 +1,22 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
-import { LogOut, ArrowUpRight } from "lucide-react";
-import { type Site, type Project, schema, prefix } from "@/lib/model";
+import { LogOut } from "lucide-react";
+import { type Site, type Project, schema } from "@/lib/model";
 import { Portfolio, Brand } from "../portfolio";
-import { client, logout } from "./auth";
+import { CyberInput, CyberButton } from "../cyber";
 import { sections } from "./sections";
 import { Settings } from "./settings";
 import { List, ProjectEdit } from "./projects";
 import { UploadContext } from "./upload";
 
+async function logout() {
+  const result = await fetch("/api/session", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (result.ok) location.replace("/admin");
+}
 export function Login() {
   const [error, set] = useState(""),
     [busy, start] = useState(false);
@@ -17,53 +24,59 @@ export function Login() {
     <main className="login">
       <form
         className="cms panel"
+        method="post"
         onSubmit={async (e) => {
           e.preventDefault();
+          const form = e.currentTarget;
+          const password = new FormData(form).get("password");
           start(true);
           set("");
-          const data = new FormData(e.currentTarget);
           try {
-            const db = client(),
-              { error } = await db.auth.signInWithPassword({
-                email: String(data.get("email")).trim(),
-                password: String(data.get("password")),
-              });
-            if (error) return set("이메일과 비밀번호를 확인하세요.");
-            const result = await db.rpc(prefix + "is_admin");
-            if (result.data !== true) {
-              await db.auth.signOut({ scope: "local" });
-              return set("관리자 허용 목록에 등록된 계정이 아닙니다.");
+            const res = await fetch("/api/session", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ password }),
+            });
+            if (res.ok) {
+              location.replace("/admin");
+              return;
             }
-            location.replace("/admin");
+            form.reset();
+            set(
+              res.status === 401
+                ? "비밀번호가 올바르지 않습니다."
+                : res.status === 429
+                  ? "로그인 시도가 많습니다. 5분 후 다시 시도하세요."
+                  : "서버 설정을 확인하세요.",
+            );
           } catch {
-            set("연결 상태를 확인하세요.");
+            set("서버 연결을 확인하세요.");
           } finally {
             start(false);
           }
         }}
       >
         <Brand />
-        <h1>관리자 로그인</h1>
+        <h1>ADMIN ACCESS</h1>
         <label className="field">
-          이메일
-          <input name="email" required type="email" autoComplete="username" />
-        </label>
-        <label className="field">
-          비밀번호
-          <input
-            name="password"
-            required
+          PASSWORD
+          <CyberInput
             type="password"
+            name="password"
             autoComplete="current-password"
+            required
+            maxLength={1024}
           />
         </label>
-        {error && <p role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>
-          {busy ? "확인 중…" : "로그인"}
-        </button>
-        <Link href="/">
-          홈페이지로 돌아가기 <ArrowUpRight size={16} />
-        </Link>
+        {error && (
+          <p role="alert">
+            <b>ACCESS DENIED</b>
+            {error}
+          </p>
+        )}
+        <CyberButton type="submit" disabled={busy}>
+          {busy ? "VERIFYING…" : "ACCESS SYSTEM"}
+        </CyberButton>
       </form>
     </main>
   );
@@ -267,7 +280,10 @@ export function Editor({
         </div>
       </aside>
       <main>
-        <small>KALLASHINIKOV / CMS</small>
+        <small>
+          {String(Object.keys(sections).indexOf(section) + 1).padStart(2, "0")}{" "}
+          / KALLASHINIKOV CMS
+        </small>
         <h1>
           {draft ? "프로젝트 등록" : p ? "프로젝트 편집" : sections[section]}
         </h1>

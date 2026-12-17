@@ -2,60 +2,6 @@
 import { Field, Strings, Sort, Select, Toggle } from "./fields";
 import { Asset } from "./upload";
 import type { Props } from "./projects";
-import { useState } from "react";
-import { client } from "./auth";
-
-function Password() {
-  const [msg, set] = useState("");
-  return (
-    <form
-      className="panel fields"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const form = e.currentTarget,
-          data = new FormData(form),
-          password = String(data.get("pass"));
-        if (password !== data.get("confirm"))
-          return set("두 비밀번호가 다릅니다.");
-        if (
-          !confirm(
-            "이 계정을 사용하는 다른 서비스의 로그인 비밀번호도 변경됩니다. 계속할까요?",
-          )
-        )
-          return;
-        const { error } = await client().auth.updateUser({ password });
-        set(
-          error
-            ? "변경 실패 · 다시 로그인하고 비밀번호 정책을 확인하세요."
-            : "비밀번호를 변경했습니다.",
-        );
-        form.reset();
-      }}
-    >
-      <label className="field">
-        새 비밀번호
-        <input
-          name="pass"
-          type="password"
-          minLength={8}
-          required
-          autoComplete="new-password"
-        />
-      </label>
-      <label className="field">
-        비밀번호 확인
-        <input
-          name="confirm"
-          type="password"
-          required
-          autoComplete="new-password"
-        />
-      </label>
-      <button>비밀번호 변경</button>
-      <span>{msg}</span>
-    </form>
-  );
-}
 export function Settings({
   site,
   section,
@@ -115,8 +61,6 @@ export function Settings({
             />
           ))}
         </div>
-        <h2>공유 Auth 계정</h2>
-        <Password />
       </>
     );
   if (section === "design")
@@ -125,8 +69,9 @@ export function Settings({
         {(
           [
             ["bg", "배경색"],
-            ["pink", "메인 네온"],
-            ["cyan", "보조 네온"],
+            ["primary", "메인 옐로우"],
+            ["pink", "네온 핑크"],
+            ["cyan", "네온 시안"],
             ["text", "본문 색상"],
           ] as const
         ).map(([k, label]) => (

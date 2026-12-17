@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { CyberFrame, CyberPlayButton, CyberIconButton } from "./cyber";
 import Image from "next/image";
 import {
   ChevronLeft,
@@ -9,7 +10,6 @@ import {
   X,
   ZoomIn,
   ZoomOut,
-  Play,
   ExternalLink,
 } from "lucide-react";
 import { type Media, type Project, num } from "@/lib/model";
@@ -33,7 +33,11 @@ export function Photo({
       fill
       sizes={sizes}
       style={{ objectFit: fit }}
-      unoptimized={!src.startsWith("/samples/") && src !== "/seoul.webp"}
+      unoptimized={
+        !src.startsWith("/samples/") &&
+        src !== "/seoul.webp" &&
+        src !== "/neon-city.webp"
+      }
       priority={eager}
       draggable={false}
     />
@@ -138,41 +142,41 @@ function Player({
         </strong>
         {m.media_type === "image" && (
           <>
-            <button
+            <CyberIconButton
               aria-label="축소"
               onClick={() => scale(Math.max(1, zoom - 0.5))}
             >
               <ZoomOut />
-            </button>
+            </CyberIconButton>
             {zoom * 100}%
-            <button
+            <CyberIconButton
               aria-label="확대"
               onClick={() => scale(Math.min(5, zoom + 0.5))}
             >
               <ZoomIn />
-            </button>
+            </CyberIconButton>
           </>
         )}
-        <button aria-label="닫기" onClick={close}>
+        <CyberIconButton aria-label="닫기" onClick={close}>
           <X />
-        </button>
+        </CyberIconButton>
       </div>
       {items.length > 1 && (
         <>
-          <button
+          <CyberIconButton
             className="prev"
             aria-label="이전 미디어"
             onClick={() => step(-1)}
           >
             <ChevronLeft />
-          </button>
-          <button
+          </CyberIconButton>
+          <CyberIconButton
             className="next"
             aria-label="다음 미디어"
             onClick={() => step(1)}
           >
             <ChevronRight />
-          </button>
+          </CyberIconButton>
         </>
       )}
       <div
@@ -311,9 +315,8 @@ export function Gallery({
         }}
       >
         {items.map((m, i) => (
-          <button
+          <CyberFrame
             key={m.id}
-            className="hud"
             style={{ aspectRatio: m.aspect_ratio }}
             onClick={() => {
               if (!drag.current.moved) show(i);
@@ -329,33 +332,21 @@ export function Gallery({
             <span className="kind">
               {m.media_type === "image" ? <Picture /> : <Video />}
             </span>
-            {m.media_type !== "image" && (
-              <span className="play">
-                <svg viewBox="0 0 60 68">
-                  <path
-                    d="M30 2 58 18V50L30 66 2 50V18Z"
-                    fill="#130313db"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                  />
-                </svg>
-                <Play fill="white" strokeWidth={1} />
-              </span>
-            )}
-          </button>
+            {m.media_type !== "image" && <CyberPlayButton />}
+          </CyberFrame>
         ))}
       </div>
       {!full && items.length > 1 && (
         <div className="controls">
-          <button onClick={() => jump(-1)} aria-label="카드 왼쪽">
+          <CyberIconButton onClick={() => jump(-1)} aria-label="카드 왼쪽">
             <ChevronLeft />
-          </button>
+          </CyberIconButton>
           <span>
             {num(pos + 1)} / {num(items.length)}
           </span>
-          <button onClick={() => jump(1)} aria-label="카드 오른쪽">
+          <CyberIconButton onClick={() => jump(1)} aria-label="카드 오른쪽">
             <ChevronRight />
-          </button>
+          </CyberIconButton>
         </div>
       )}
       {active >= 0 && items[active] && (

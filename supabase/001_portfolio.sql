@@ -3,19 +3,9 @@ begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '25s';
 
-create table public.ksh_portfolio_admin_users (
-  user_id uuid primary key,
-  role text not null default 'admin' check (role='admin'),
-  is_active boolean not null default true,
-  created_at timestamptz not null default now()
-);
-alter table public.ksh_portfolio_admin_users enable row level security;
-revoke all on public.ksh_portfolio_admin_users from public, anon, authenticated;
-
 create function public.ksh_portfolio_is_admin() returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.ksh_portfolio_admin_users
-    where user_id=(select auth.uid()) and is_active and role='admin')
+language sql stable security invoker set search_path = '' as $$
+  select current_user = 'service_role'
 $$;
 revoke all on function public.ksh_portfolio_is_admin() from public, anon, authenticated;
 grant execute on function public.ksh_portfolio_is_admin() to anon, authenticated;
@@ -207,7 +197,7 @@ grant execute on function public.ksh_portfolio_snapshot() to anon, authenticated
 
 -- The caller must supply the exact revision, deletion set and original media parents.
 create function public.ksh_portfolio_save(payload jsonb, removed jsonb, parents jsonb)
-returns bigint language plpgsql security definer set search_path = '' as $$
+returns bigint language plpgsql security invoker set search_path = '' as $$
 declare
   current_revision bigint;
   group_name text;
@@ -355,7 +345,7 @@ begin
   return current_revision+1;
 end $$;
 revoke all on function public.ksh_portfolio_save(jsonb,jsonb,jsonb) from public, anon, authenticated;
-grant execute on function public.ksh_portfolio_save(jsonb,jsonb,jsonb) to authenticated;
+
 
 -- Invoker rights ensure all reference checks see only rows readable by this caller.
 create function public.ksh_portfolio_referenced(path text) returns boolean
@@ -369,6 +359,16 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 revoke all on function public.ksh_portfolio_referenced(text) from public, anon, authenticated;
 grant execute on function public.ksh_portfolio_referenced(text) to anon, authenticated;
+
+grant select, insert, update, delete on
+  public.ksh_portfolio_site_settings, public.ksh_portfolio_about,
+  public.ksh_portfolio_projects, public.ksh_portfolio_media,
+  public.ksh_portfolio_navigation, public.ksh_portfolio_gallery,
+  public.ksh_portfolio_contacts to service_role;
+grant execute on function public.ksh_portfolio_is_admin(),
+  public.ksh_portfolio_referenced(text),
+  public.ksh_portfolio_snapshot(),
+  public.ksh_portfolio_save(jsonb,jsonb,jsonb) to service_role;
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values
 ('ksh-portfolio-public','ksh-portfolio-public',true,52428800,array['image/jpeg','image/png','image/webp','image/gif']),
@@ -388,7 +388,7 @@ using ((select public.ksh_portfolio_is_admin()) and bucket_id in ('ksh-portfolio
   and not public.ksh_portfolio_referenced('/files/'||substr(bucket_id,15)||'/'||name));
 
 insert into public.ksh_portfolio_site_settings (site_name, logo_text, logo_path, favicon_path, site_description, seo_title, seo_description, og_image_path, footer_text, copyright, theme_settings, hero_settings) values
-  ('KALLASHINIKOV', 'KALLASHINIKOV', '', '', '웹 개발 · 자동화 · 라이브 시스템', 'KALLASHINIKOV — Web Developer', '웹 개발과 라이브 방송 자동화 시스템을 소개합니다.', '', 'AUTOMATION / LIVE SYSTEMS', '© KALLASHINIKOV', '{"bg":"#020205","pink":"#ff0084","cyan":"#00f5ff","text":"#ffffff","glow":1,"gap":16,"space":30,"animation":true,"grid":false,"scan":true,"button":"cut"}', '{"visible":true,"eyebrow":"AUTOMATION   /   LIVE SYSTEMS","top":"WEB","bottom":"DEVELOPER","primary":"PROJECTS","secondary":"CONTACT","primaryHref":"/#projects","secondaryHref":"/contact","desktop":"/seoul.webp","mobile":"","poster":"","darkness":0,"position":"center center","align":"left"}');
+  ('KALLASHINIKOV', 'KALLASHINIKOV', '', '', '웹 개발 · 자동화 · 라이브 시스템', 'KALLASHINIKOV — Web Developer', '웹 개발과 라이브 방송 자동화 시스템을 소개합니다.', '', 'AUTOMATION / LIVE SYSTEMS', '© KALLASHINIKOV', '{"bg":"#030305","primary":"#FCEE09","pink":"#FF0099","cyan":"#00FFFF","text":"#FFFFFF","glow":1,"gap":16,"space":30,"animation":true,"grid":false,"scan":true,"button":"cut"}', '{"visible":true,"eyebrow":"AUTOMATION   /   LIVE SYSTEMS","top":"WEB","bottom":"DEVELOPER","primary":"PROJECTS","secondary":"CONTACT","primaryHref":"/#projects","secondaryHref":"/contact","desktop":"/neon-city.webp","mobile":"","poster":"","darkness":0,"position":"center center","align":"left"}');
 insert into public.ksh_portfolio_about (display_name, job_title, profile_image_path, introduction, specialties, experiences, skills, tools) values
   ('KALLASHINIKOV', 'WEB DEVELOPER', '', '웹 개발과 방송 자동화, 라이브 시스템을 다룹니다.', '["Web Development","Automation","Live Systems"]', '[]', '[]', '[]');
 insert into public.ksh_portfolio_projects (id, sort_order, title, slug, short_description, description, purpose, features, development_period, role, technologies, process, cover_path, external_url, github_url, layout_type, status, is_featured, show_detail_button, sample) values

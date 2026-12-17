@@ -50,7 +50,9 @@ export const filePattern =
 export function validAsset(value: string) {
   return (
     filePattern.test(value) ||
-    /^\/(?:samples\/[\w-]+\.(?:webp|mp4)|seoul\.webp)$/.test(value) ||
+    /^\/(?:samples\/[\w-]+\.(?:webp|mp4)|(?:neon-city|seoul)\.webp)$/.test(
+      value,
+    ) ||
     https(value)
   );
 }
@@ -67,6 +69,7 @@ const s = z.string(),
   color = s.regex(/^#[a-f0-9]{6}$/i);
 const theme = z.object({
   bg: color,
+  primary: color.default("#FCEE09"),
   pink: color,
   cyan: color,
   text: color,

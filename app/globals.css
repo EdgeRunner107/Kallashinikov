@@ -1,6 +1,17 @@
 * {
   box-sizing: border-box;
 }
+:root {
+  --color-background: #030305;
+  --color-surface: #08090d;
+  --color-primary: #fcee09;
+  --color-yellow: #ffff00;
+  --color-pink: #ff0099;
+  --color-cyan: #00ffff;
+  --color-purple: #8a2bff;
+  --color-white: #ffffff;
+  --color-muted: #9696a6;
+}
 html {
   scroll-behavior: smooth;
   color-scheme: dark;
@@ -8,12 +19,12 @@ html {
 body {
   margin: 0;
   font-family: "Pretendard Variable", sans-serif;
-  background: #020205;
+  background: var(--color-background);
   color: #fff;
-  --bg: #020205;
-  --text: #fff;
-  --cyan: #00f5ff;
-  --pink: #ff0084;
+  --bg: var(--color-background);
+  --text: var(--color-white);
+  --cyan: var(--color-cyan);
+  --pink: var(--color-pink);
   --glow: 1;
   --display: Orbitron, "Pretendard Variable", sans-serif;
   --mono: "JetBrains Mono", monospace;
@@ -85,7 +96,7 @@ header {
   top: 0;
   z-index: 20;
   background: black;
-  border-bottom: 1px solid var(--pink);
+  border-bottom: 1px solid var(--color-primary);
   transition: background 0.3s;
 }
 .sticky {
@@ -109,7 +120,7 @@ header {
   width: clamp(300px, 31vw, 575px);
   height: calc(100% + 9px);
   background: black;
-  border: solid var(--pink);
+  border: solid var(--color-primary);
   border-width: 0 1px 1px 0;
   transform: skew(-43deg);
   transform-origin: left bottom;
@@ -128,11 +139,13 @@ header {
   text-shadow: 0 0 10px #ffffff30;
 }
 .brand svg {
-  color: var(--pink);
+  color: var(--cyan);
   width: clamp(42px, 4vw, 70px);
   height: auto;
   stroke-width: 2.5;
-  filter: drop-shadow(0 0 var(--shine, 6px) var(--hot, #ff007f60));
+  filter: drop-shadow(
+    0 0 var(--shine, 6px) color-mix(in srgb, var(--cyan) 48%, transparent)
+  );
 }
 .customLogo {
   width: 64px;
@@ -156,15 +169,23 @@ header {
 .bar nav a:hover {
   color: var(--cyan);
 }
+.bar nav .active {
+  color: var(--color-primary);
+}
 .bar nav .active:after {
   content: "";
   height: 3px;
   position: absolute;
   inset: auto -10% 0;
-  background: linear-gradient(90deg, var(--pink), white, var(--pink));
+  background: linear-gradient(
+    90deg,
+    var(--color-primary),
+    white,
+    var(--color-primary)
+  );
   box-shadow:
-    0 0 5px var(--pink),
-    0 0 var(--shine) 2px var(--pink);
+    0 0 5px var(--color-primary),
+    0 0 var(--shine) 2px var(--color-primary);
   animation: ignite 0.6s;
 }
 .menu {
@@ -177,7 +198,7 @@ header {
   align-items: center;
   min-height: clamp(420px, 32.3vw, 600px);
   padding: 3vw var(--edge) 2.55vw;
-  border-bottom: 1px solid var(--pink);
+  border-bottom: 1px solid var(--color-primary);
   overflow: hidden;
 }
 .city,
@@ -248,10 +269,10 @@ header {
   letter-spacing: 0.03em;
 }
 .hero h1 span + span {
-  color: var(--pink);
+  color: var(--color-primary);
   margin-top: 0.33vw;
   text-shadow:
-    0 0 calc(14px * var(--glow)) #ff007e30,
+    0 0 calc(14px * var(--glow)) #fcee0930,
     0 4px 16px #000;
 }
 .center h1,
@@ -276,10 +297,10 @@ header {
   justify-content: flex-end;
 }
 .action {
-  --c: var(--pink);
+  --c: var(--color-primary);
   --cut: clamp(13px, 1.35vw, 24px);
   --fill: var(--c);
-  --border: var(--pink);
+  --border: var(--color-primary);
   --shape: polygon(
     var(--cut) 0,
     100% 0,
@@ -354,12 +375,12 @@ header {
   width: 1.17em;
   height: 1.17em;
 }
-.action.cyan {
-  --c: var(--cyan);
+.action.secondary {
+  --c: var(--pink);
   --fill: #02050bf5;
 }
 .action.outline {
-  --fill: #0a0108f5;
+  --fill: #030305;
 }
 .outline span {
   font-size: clamp(16px, 1.4vw, 26px);
@@ -371,7 +392,7 @@ header {
   transform: translateY(-2px);
   --fill: var(--c);
 }
-.action.cyan:hover {
+.action.outline:hover {
   color: black;
 }
 .action:active {
@@ -415,14 +436,19 @@ header {
 }
 .heading b {
   font-size: clamp(24px, 2.8vw, 52px);
-  color: var(--pink);
+  color: var(--color-primary);
   align-self: flex-start;
-  text-shadow: 0 0 12px #ff008345;
+  text-shadow: 0 0 12px #fcee093b;
 }
 .heading div {
   flex: 1;
   height: 2px;
-  background: linear-gradient(90deg, var(--pink), #ff00cc, var(--pink));
+  background: linear-gradient(
+    90deg,
+    var(--color-primary),
+    var(--color-yellow),
+    var(--color-primary)
+  );
   margin-left: 1vw;
   transform: skew(-43deg);
   position: relative;
@@ -435,7 +461,7 @@ header {
   background: linear-gradient(white, #fff3);
 }
 .heading i {
-  --c: var(--pink);
+  --c: var(--color-primary);
   position: static;
   width: 4.4vw;
   height: 2vw;
@@ -458,7 +484,12 @@ header {
   position: absolute;
   inset: 0 0 auto;
   height: 1px;
-  background: linear-gradient(90deg, var(--pink), #ba288b 45%, var(--pink));
+  background: linear-gradient(
+    90deg,
+    var(--color-primary),
+    color-mix(in srgb, var(--color-primary) 36%, transparent) 45%,
+    var(--color-primary)
+  );
 }
 .info {
   padding-left: 1.2vw;
@@ -470,7 +501,7 @@ header {
 }
 .seq {
   font: 900 clamp(20px, 2.05vw, 38px)/1 var(--display);
-  color: var(--cyan);
+  color: var(--color-primary);
   position: relative;
   padding: 0 0.2em 0.18em 0;
   margin-bottom: 0.42em;
@@ -480,7 +511,7 @@ header {
   content: "";
   position: absolute;
   inset: 0 -0.55em 0 0.55em;
-  border: solid var(--cyan);
+  border: solid var(--color-primary);
   border-width: 0 1.5px 1.5px 0;
   transform: skew(-42deg);
 }
@@ -501,7 +532,7 @@ header {
 }
 .info p,
 .info small {
-  color: #a0a4b8;
+  color: var(--color-muted);
   line-height: 1.5;
   margin-top: 10px;
 }
@@ -769,7 +800,7 @@ header {
   letter-spacing: 0.04em;
 }
 footer {
-  border-top: 1px solid var(--pink);
+  border-top: 1px solid var(--color-primary);
   margin-top: 4vw;
   display: flex;
   flex-wrap: wrap;
@@ -852,7 +883,7 @@ footer i {
 .neighbors {
   justify-content: space-between;
   margin-top: 50px;
-  border-top: 1px solid #fc007f99;
+  border-top: 1px solid #fcee0988;
   padding-top: 26px;
   font-family: inherit;
 }
@@ -870,7 +901,7 @@ footer i {
   aspect-ratio: 1.16;
   background:
     linear-gradient(135deg, #02020466, #04001022),
-    url(/seoul.webp) 75% center/cover;
+    url(/neon-city.webp) 75% center/cover;
   display: grid;
   place-items: center;
   clip-path: polygon(10% 0, 100% 0, 100% 90%, 90% 100%, 0 100%, 0 10%);
@@ -973,6 +1004,173 @@ footer i {
     transform: translateY(-16px);
   }
 }
+
+.action.primary {
+  color: #030305;
+  font-style: italic;
+  filter: drop-shadow(4px 4px 0 var(--pink))
+    drop-shadow(
+      0 0 var(--shine) color-mix(in srgb, var(--color-primary) 29%, transparent)
+    );
+}
+.action.primary span {
+  font-weight: 930;
+  letter-spacing: -0.02em;
+}
+.action.primary span:before {
+  background: var(--c);
+}
+.action.primary:hover {
+  filter: drop-shadow(5px 3px 0 var(--pink))
+    drop-shadow(-4px -2px 0 var(--cyan));
+}
+.action.primary:active {
+  animation: tapGlitch 0.2s steps(2, end);
+}
+.action.outline {
+  filter: drop-shadow(
+    0 0 calc(0.66 * var(--shine)) color-mix(in srgb, var(--c) 36%, transparent)
+  );
+}
+.action.outline:after {
+  background-image: linear-gradient(
+    115deg,
+    transparent 40%,
+    var(--color-yellow),
+    transparent 60%
+  );
+}
+.action.secondary:hover {
+  color: white;
+}
+.action.outline:hover {
+  filter: drop-shadow(
+    0 0 var(--shine) color-mix(in srgb, var(--color-primary) 60%, transparent)
+  );
+}
+.hud:before {
+  transition: background-size 0.26s;
+}
+.hud:hover:before {
+  --len: clamp(22px, 2.8vw, 48px);
+}
+.hud:hover .play {
+  animation: none;
+  filter: drop-shadow(0 0 calc(2 * var(--shine)) var(--pink));
+}
+.info small,
+.tags span {
+  color: var(--cyan);
+}
+.seq > span:first-child {
+  display: inline-block;
+  min-width: 1.5em;
+}
+.hero h1 span {
+  position: relative;
+}
+.hero h1 span::before,
+.hero h1 span::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--cyan);
+  clip-path: inset(17% 0 62%);
+  opacity: 0;
+  animation: slice 0.55s steps(3, end);
+}
+.hero h1 span::after {
+  color: var(--pink);
+  clip-path: inset(62% 0 22%);
+  animation-direction: reverse;
+}
+.city:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(transparent 0 3px, #0202070a 3px 4px),
+    radial-gradient(ellipse at 55% 63%, #00ffff1f, transparent 33%);
+  animation: neonSky 5s ease-in-out infinite alternate;
+}
+.heroInner {
+  position: relative;
+  z-index: 1;
+}
+@keyframes tapGlitch {
+  35% {
+    translate: 3px -1px;
+  }
+  70% {
+    translate: -3px 1px;
+  }
+}
+@keyframes neonSky {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 0.75;
+  }
+}
+@keyframes slice {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+    translate: -12px;
+  }
+  54% {
+    opacity: 0.8;
+    translate: 14px;
+  }
+  82% {
+    opacity: 0.6;
+    translate: -5px;
+  }
+}
+@keyframes drawLine {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+@keyframes drift {
+  to {
+    translate: 0 5.5%;
+  }
+}
+.heading .divider {
+  transform-origin: left;
+  animation: drawLine 0.6s ease-out;
+}
+@supports (animation-timeline: view()) {
+  .heading .divider {
+    animation: drawLine linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 100%;
+  }
+  .project + .project:before {
+    transform-origin: left;
+    animation: drawLine linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 20%;
+  }
+  @media (min-width: 1024px) {
+    .city {
+      animation: drift linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
 @media (max-width: 1100px) {
   .site {
     --gap: 12px;
@@ -1072,7 +1270,7 @@ footer i {
     position: absolute;
     inset: 100% 0 auto;
     background: #04040afa;
-    border-block: 1px solid var(--pink);
+    border-block: 1px solid var(--color-primary);
     padding: 12px 5vw 26px;
     max-height: 75vh;
     overflow: auto;
@@ -1092,7 +1290,7 @@ footer i {
     animation: drop 0.23s ease-out;
   }
   .hero {
-    min-height: clamp(370px, 96vw, 480px);
+    min-height: clamp(398px, 110vw, 510px);
     padding: 0 var(--edge) 7vw;
     align-items: flex-end;
   }
@@ -1102,8 +1300,16 @@ footer i {
   }
   .city:after {
     background:
-      linear-gradient(0deg, #000 0%, #0009 36%, transparent 83%),
-      linear-gradient(70deg, #0009, transparent 80%), rgb(0 0 0 / var(--dim));
+      linear-gradient(0deg, #000 0%, #0009 36%, transparent 70%),
+      linear-gradient(70deg, #000d, transparent 72%), rgb(0 0 0 / var(--dim));
+  }
+  .city:before {
+    animation: none;
+    opacity: 0.22;
+  }
+  .hero h1 span::before,
+  .hero h1 span::after {
+    display: none;
   }
   .hero h1 {
     font-size: 16.8vw;

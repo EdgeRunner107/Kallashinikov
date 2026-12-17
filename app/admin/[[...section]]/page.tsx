@@ -15,12 +15,12 @@ export default async function Page({
   params: Promise<{ section?: string[] }>;
 }) {
   const [part = "", id, other] = (await params).section || [];
+  if (part === "login") redirect("/admin");
   const db = await admin();
-  if (part === "login") {
-    if (db) redirect("/admin");
+  if (!db) {
+    if (part) redirect("/admin");
     return <Login />;
   }
-  if (!db) redirect("/admin/login");
   const site = await snapshot(db);
   if (
     !Object.hasOwn(sections, part) ||

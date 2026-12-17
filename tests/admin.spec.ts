@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
-test("isolated admin flow using local Auth and TUS doubles", async ({
+test("password session, isolated PostgreSQL and signed TUS upload", async ({
   page,
 }) => {
   await page.route(/\.supabase\.co\//, (route) => route.abort());
@@ -17,16 +17,67 @@ test("isolated admin flow using local Auth and TUS doubles", async ({
       "저장 완료",
     );
   };
-  await page.goto("/admin/login");
-  await input("이메일").fill("reader@example.test");
-  await input("비밀번호").fill(randomUUID());
-  await button("로그인").click();
-  await expect(page.locator("form [role=alert]")).toContainText("허용 목록");
-  await input("이메일").fill("editor@example.test");
-  await button("로그인").click();
+  await page.goto("/admin");
+  await page.evaluate(() => localStorage.setItem("admin", "true"));
+  const fakeSession = [Date.now() + 60000, "a".repeat(32), "b".repeat(43)].join(
+    ".",
+  );
+  const forged = await page.request.get("/admin/projects", {
+    headers: { Cookie: "__Host-ksh-session=" + fakeSession },
+    maxRedirects: 0,
+  });
+  expect(forged.status()).toBe(307);
+  await page.goto("/admin/design");
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.locator("input")).toHaveCount(1);
+  for (const path of ["/api/cms", "/api/upload"]) {
+    expect(
+      (
+        await page.request.post(path, {
+          data: {},
+          headers: { Origin: "http://127.0.0.1:3110" },
+        })
+      ).status(),
+    ).toEqual(403);
+  }
+  await input("PASSWORD").fill(randomUUID());
+  await button("ACCESS SYSTEM").click();
+  await expect(page.locator("form [role=alert]")).toContainText(
+    "ACCESS DENIED",
+  );
+  await expect(page.locator("form [role=alert]")).toContainText(
+    "비밀번호가 올바르지 않습니다.",
+  );
+  await input("PASSWORD").fill(process.env.KSH_TEST_PASSWORD!);
+  await button("ACCESS SYSTEM").click();
   await expect(page.getByText("전체 프로젝트")).toBeVisible();
   await page.reload();
   await expect(page.getByText("전체 프로젝트")).toBeVisible();
+  const cookie = (await page.context().cookies()).find(
+    (c) => c.name === "__Host-ksh-session",
+  );
+  expect(
+    cookie?.httpOnly && cookie.secure && cookie.sameSite === "Strict",
+  ).toBe(true);
+  expect(
+    await page.evaluate(() => document.cookie.includes("ksh-session")),
+  ).toBe(false);
+  const upload = {
+    action: "prepare",
+    size: 500,
+    type: "image/png",
+    folder: "unrelated",
+  };
+  for (const [origin, status] of [
+    ["https://unrelated.invalid", 403],
+    ["http://127.0.0.1:3110", 400],
+  ] as const) {
+    const denied = await page.request.post("/api/upload", {
+      data: upload,
+      headers: { Origin: origin },
+    });
+    expect(denied.status()).toBe(status);
+  }
   await page.screenshot({ path: ".local/screens/dashboard.png" });
   await page.goto("/admin/projects/new");
   await input("프로젝트명").fill("검증용 프로젝트");
@@ -214,5 +265,14 @@ test("isolated admin flow using local Auth and TUS doubles", async ({
   await page.reload();
   await expect(page.locator(".sortable")).toHaveCount(5);
   await button("로그아웃").click();
-  await expect(page).toHaveURL(/login$/);
+  await expect(page.getByRole("heading")).toHaveText("ADMIN ACCESS");
+  await page.goto("/admin/projects");
+  await expect(page).toHaveURL(/\/admin$/);
+  for (let i = 0; i < 6; i++) {
+    const attempt = await page.request.post("/api/session", {
+      data: { password: randomUUID() },
+      headers: { Origin: "http://127.0.0.1:3110" },
+    });
+    expect(attempt.status()).toBe(i === 5 ? 429 : 401);
+  }
 });
