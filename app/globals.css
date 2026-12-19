@@ -786,11 +786,14 @@ header {
 .caption a {
   color: var(--pink);
 }
-.sample {
+.site > .sample {
   position: fixed;
   right: 12px;
   bottom: 10px;
   z-index: 10;
+}
+.sample {
+  white-space: nowrap;
   pointer-events: none;
   padding: 6px 10px;
   border: 1px solid #1f4556;
@@ -874,6 +877,7 @@ footer i {
   font: 700 18px var(--mono);
 }
 .neighbors,
+.projectNav,
 .back,
 .neighbors a {
   display: flex;
@@ -1468,6 +1472,9 @@ footer i {
   }
   .sample {
     font-size: 10px;
+    padding: 4px 7px;
+  }
+  .site > .sample {
     bottom: 4px;
     right: 5px;
   }

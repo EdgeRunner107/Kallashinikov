@@ -90,14 +90,17 @@ export function CyberDivider() {
 export function CyberSectionTitle({
   text,
   count,
+  children,
 }: {
   text: string;
   count?: number;
+  children?: ReactNode;
 }) {
   return (
     <div className="heading">
       <h2>{text}</h2>
       {count !== undefined && <b>{num(count)}</b>}
+      {children}
       <CyberDivider />
     </div>
   );

@@ -162,7 +162,11 @@ function Hero({ hero: h }: { hero: Site["settings"]["hero_settings"] }) {
 function Projects({ site }: { site: Site }) {
   return (
     <section className="projects" id="projects">
-      <CyberSectionTitle text="PROJECTS" count={site.projects.length} />
+      <CyberSectionTitle text="PROJECTS" count={site.projects.length}>
+        {site.projects.some((p) => p.sample) && (
+          <span className="sample">샘플</span>
+        )}
+      </CyberSectionTitle>
       {site.projects.map((p, i) => (
         <article key={p.id} className="project">
           <div className="info">
@@ -231,9 +235,12 @@ function Detail({ site, p }: { site: Site; p: Project }) {
     p.cover_path || items.find((m) => m.media_type === "image")?.file_path;
   return (
     <main className="inner">
-      <Link href="/#projects" className="back">
-        <ArrowLeft /> PROJECTS / {num(i + 1)}
-      </Link>
+      <div className="projectNav">
+        <Link href="/#projects" className="back">
+          <ArrowLeft /> PROJECTS / {num(i + 1)}
+        </Link>
+        {p.sample && <span className="sample">샘플</span>}
+      </div>
       <div className="feature">
         <div>
           <h1>{p.title}</h1>
@@ -436,7 +443,10 @@ export function Portfolio({
   const s = site.settings,
     t = s.theme_settings,
     p = site.projects.find((p) => "projects/" + p.slug === path);
-  const sample = p?.sample || site.projects.some((p) => p.sample);
+  const sampleAbout =
+    process.env.NODE_ENV === "development" &&
+    path === "about" &&
+    site.projects.some((project) => project.sample);
   const style = {
     "--bg": t.bg,
     "--color-primary": t.primary,
@@ -463,7 +473,7 @@ export function Portfolio({
       ].join(" ")}
     >
       <Header site={site} path={path} />
-      {preview || sample ? (
+      {preview || sampleAbout ? (
         <span className="sample">
           {preview ? "관리자 미리보기" : "SAMPLE · 샘플 미리보기"}
         </span>

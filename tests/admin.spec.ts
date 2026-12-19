@@ -129,6 +129,8 @@ test("password session, isolated PostgreSQL and signed TUS upload", async ({
   await expect(page.locator(".dock [role=status]")).toHaveText("저장 완료");
   await page.goto("/");
   await expect(page.locator(".project")).toHaveCount(1);
+  await expect(page.locator(".project h3")).toHaveText("검증용 프로젝트");
+  await expect(page.locator(".sample")).toHaveCount(0);
   await page.locator(".hud").first().click();
   await button("다음 미디어").click();
   await page.waitForFunction(
@@ -213,7 +215,23 @@ test("password session, isolated PostgreSQL and signed TUS upload", async ({
   );
   await page.screenshot({ path: ".local/screens/mobile-edit.png" });
   await page.goto("/");
-  await expect(page.locator(".project")).toHaveCount(0);
+  await expect(page.locator(".project")).toHaveCount(5);
+  await expect(page.locator(".projects .heading b")).toHaveText("05");
+  await expect(page.locator(".sample")).toContainText("샘플");
+  await expect(page.getByText("검증용 프로젝트")).toHaveCount(0);
+  expect((await page.request.get("/projects/browser-check")).status()).toBe(
+    404,
+  );
+  await page.goto("/work");
+  await expect(page.locator(".project")).toHaveCount(5);
+  await expect(page.locator(".hud")).toHaveCount(10);
+  await page.getByText("상세보기").first().click();
+  await expect(page.locator("h1")).toHaveText("자동엑셀");
+  await expect(page.locator(".sample")).toContainText("샘플");
+  await page.reload();
+  await expect(page.locator(".hud")).toHaveCount(3);
+  await page.goto("/about");
+  await expect(page.locator(".sample")).toHaveCount(0);
   for (const name of [
     "hero",
     "settings",
