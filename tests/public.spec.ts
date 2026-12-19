@@ -1,4 +1,17 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import samples from "../lib/preview.json";
+
+const excel = (page: Page) =>
+  page.locator('.project:has(a[href="/projects/auto-excel"])');
+async function checkList(page: Page) {
+  const projects = page.locator(".project");
+  await expect(projects.locator("h3")).toContainText(
+    samples.projects.map((p) => p.title),
+  );
+  await expect(page.locator(".projects .heading b")).toHaveText(
+    String(await projects.count()).padStart(2, "0"),
+  );
+}
 test.use({
   baseURL: "http://127.0.0.1:3000",
   channel: "chrome",
@@ -6,7 +19,7 @@ test.use({
 });
 test("layout and touch browser sizes", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".project")).toHaveCount(5);
+  await checkList(page);
   for (const width of [1920, 1440, 1280, 1024, 768, 430, 390, 375, 360, 320]) {
     await page.setViewportSize({ width, height: width > 1000 ? 1020 : 844 });
     await page.evaluate(async () => {
@@ -43,22 +56,22 @@ test("public navigation, mixed gallery, player teardown and access control", asy
   await page.goto("/");
   await page.getByRole("link", { name: "PROJECTS", exact: true }).click();
   await expect(page).toHaveURL(/#projects/);
-  await page.locator(".hud").first().click();
+  await excel(page).locator(".hud").first().click();
   await page.getByRole("button", { name: "확대", exact: true }).click();
   await expect(page.locator(".viewerBar")).toContainText("150%");
   await page.getByRole("button", { name: "축소", exact: true }).click();
   await page.getByRole("button", { name: "다음 미디어" }).click();
   await page.waitForFunction(() => {
-    const v = document.querySelector("video");
+    const v = document.querySelector<HTMLVideoElement>("dialog video");
     return v && !v.paused && v.currentTime > 0;
   });
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator("video")).toHaveCount(0);
+  await expect(page.locator("dialog video")).toHaveCount(0);
   await page.keyboard.press("ArrowLeft");
-  await expect(page.locator("video")).toHaveCount(1);
+  await expect(page.locator("dialog video")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog")).toHaveCount(0);
-  await page.getByText("상세보기").first().click();
+  await excel(page).getByText("상세보기").click();
   await expect(page.locator("h1")).toHaveText("자동엑셀");
   await page.reload();
   await expect(page.locator(".hud")).toHaveCount(3);
@@ -70,7 +83,7 @@ test("public navigation, mixed gallery, player teardown and access control", asy
     .click();
   await expect(page.locator(".empty")).toBeVisible();
   await page.goto("/work");
-  await expect(page.locator(".project")).toHaveCount(5);
+  await checkList(page);
   await page.goto("/admin/design");
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("heading")).toContainText("ADMIN ACCESS");
@@ -92,8 +105,11 @@ test("mobile swipe and hamburger navigation", async ({ browser }) => {
     reducedMotion: "reduce",
   });
   await page.goto("http://127.0.0.1:3000");
-  const rail = page.locator(".rail").first(),
-    r = (await rail.boundingBox())!;
+  const rail = excel(page).locator(".rail");
+  await rail.evaluate((el) =>
+    el.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+  const r = (await rail.boundingBox())!;
   const dev = await page.context().newCDPSession(page);
   for (let i = 0; i <= 10; i++)
     await dev.send("Input.dispatchTouchEvent", {

@@ -1,20 +1,22 @@
 import { NextRequest } from "next/server";
 import { bucket, publicBucket, filePattern } from "@/lib/model";
 import { hasSession } from "@/lib/session";
+import { isPublishedFile } from "@/lib/db";
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ key: string[] }> },
 ) {
   const { key } = await params;
-  if (!filePattern.test("/files/" + key.join("/")))
-    return new Response(null, { status: 404 });
+  const file = "/files/" + key.join("/");
+  if (!filePattern.test(file)) return new Response(null, { status: 404 });
   const [scope, ...path] = key;
   const isPublic = scope === "public";
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const privileged = !isPublic && (await hasSession());
-  const apiKey = privileged
-    ? process.env.SUPABASE_SECRET_KEY
-    : process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!isPublic && !(await hasSession()) && !(await isPublishedFile(file)))
+    return new Response(null, { status: 404 });
+  const apiKey = isPublic
+    ? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    : process.env.SUPABASE_SECRET_KEY;
   if (!apiKey) return new Response(null, { status: 404 });
   const headers = new Headers({ apikey: apiKey });
   const range = req.headers.get("range");

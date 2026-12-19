@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 
 test("password session, isolated PostgreSQL and signed TUS upload", async ({
   page,
+  request,
 }) => {
   await page.route(/\.supabase\.co\//, (route) => route.abort());
   page.setDefaultTimeout(8500);
@@ -80,6 +81,9 @@ test("password session, isolated PostgreSQL and signed TUS upload", async ({
   }
   await page.screenshot({ path: ".local/screens/dashboard.png" });
   await page.goto("/admin/projects/new");
+  await expect(button("저장")).toHaveCount(0);
+  await expect(button("저장 및 공개")).toBeVisible();
+  await expect(page.getByText(/임시저장 상태에서는 관리자만/)).toBeVisible();
   await input("프로젝트명").fill("검증용 프로젝트");
   await input("URL 슬러그").fill("browser-check");
   await input("외부 사이트").fill(
@@ -118,19 +122,49 @@ test("password session, isolated PostgreSQL and signed TUS upload", async ({
     .click();
   await button("임시저장").click();
   await expect(page).toHaveURL(/projects\/[0-9a-f-]{36}/);
+  expect((await page.request.get("/projects/browser-check")).status()).toBe(
+    404,
+  );
   await expect(page.locator(".sortable")).toHaveCount(4);
   await expect(
     page.locator(".sortable").first().locator(".thumb.large img"),
   ).toBeVisible();
+  const file = await page
+    .locator(".sortable")
+    .first()
+    .locator(".thumb.large img")
+    .getAttribute("src");
+  expect(file).toMatch(/^\/files\/private\/projects\//);
+  expect((await request.get(file!)).status()).toBe(404);
+  expect((await page.request.get(file!)).status()).toBe(200);
   await page.screenshot({ path: ".local/screens/edit.png" });
   await page.locator(".sortable").first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: ".local/screens/media.png" });
+  const openList = await page.context().newPage();
+  await openList.goto("http://127.0.0.1:3110/work");
+  await expect(openList.locator(".project")).toHaveCount(5);
+  await expect(openList.getByText("검증용 프로젝트")).toHaveCount(0);
   await button("저장 및 공개").click();
   await expect(page.locator(".dock [role=status]")).toHaveText("저장 완료");
+  await expect(openList.locator(".project")).toHaveCount(6);
+  const visible = await request.get(file!);
+  expect(visible.status()).toBe(200);
+  expect(visible.headers()["cache-control"]).toContain("no-store");
+  await expect(openList.locator(".project h3").first()).toHaveText(
+    "검증용 프로젝트",
+  );
+  await openList.close();
   await page.goto("/");
-  await expect(page.locator(".project")).toHaveCount(1);
-  await expect(page.locator(".project h3")).toHaveText("검증용 프로젝트");
-  await expect(page.locator(".sample")).toHaveCount(0);
+  await expect(page.locator(".project")).toHaveCount(6);
+  await expect(page.locator(".projects .heading b")).toHaveText("06");
+  await expect(page.locator(".project h3").first()).toHaveText(
+    "검증용 프로젝트",
+  );
+  await expect(page.locator(".project").first().locator(".sample")).toHaveCount(
+    0,
+  );
+  await expect(page.locator(".project .sample")).toHaveCount(5);
+  await expect(page.locator(".project .hud")).toHaveCount(14);
   await page.locator(".hud").first().click();
   await button("다음 미디어").click();
   await page.waitForFunction(
@@ -208,6 +242,7 @@ test("password session, isolated PostgreSQL and signed TUS upload", async ({
     .getByRole("combobox", { name: "공개 상태" })
     .selectOption("private");
   await saved();
+  expect((await request.get(file!)).status()).toBe(404);
   await page.setViewportSize({ width: 360, height: 800 });
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(

@@ -3,11 +3,11 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { type Site, type Project, schema } from "@/lib/model";
-import { Portfolio, Brand } from "../portfolio";
+import { Portfolio, Brand, notifyPortfolioSaved } from "../portfolio";
 import { CyberInput, CyberButton } from "../cyber";
 import { sections } from "./sections";
 import { Settings } from "./settings";
-import { List, ProjectEdit } from "./projects";
+import { List, ProjectEdit, projectStatus } from "./projects";
 import { UploadContext } from "./upload";
 
 async function logout() {
@@ -113,7 +113,9 @@ function Dashboard({ site: s }: { site: Site }) {
           .map((p) => (
             <Link key={p.id} href={"/admin/projects/" + p.id}>
               {p.title}
-              <small>{p.updated_at?.slice(0, 10)} ↗</small>
+              <small>
+                {projectStatus[p.status]} · {p.updated_at?.slice(0, 10)} ↗
+              </small>
             </Link>
           ))}
       </div>
@@ -149,6 +151,7 @@ export function Editor({
     [pending, uploads] = useState(0);
   const tracked = useRef<string[]>([]);
   const p = data.projects.find((p) => p.id === (draft?.id || id));
+  const isDraft = p?.status === "draft";
   const path = p
     ? "projects/" + p.slug
     : section === "contact"
@@ -228,6 +231,7 @@ export function Editor({
       change(result.site);
       mark(false);
       tracked.current = [];
+      notifyPortfolioSaved(result.site.settings.revision);
       notify(
         result.cleanupFailed
           ? "저장 완료 · 일부 미사용 파일은 보관되었습니다."
@@ -287,6 +291,12 @@ export function Editor({
         <h1>
           {draft ? "프로젝트 등록" : p ? "프로젝트 편집" : sections[section]}
         </h1>
+        {p && p.status !== "published" && (
+          <p className="help">
+            {projectStatus[p.status]} 상태에서는 관리자만 볼 수 있습니다.
+            홈페이지에 표시하려면 <strong>저장 및 공개</strong>를 누르세요.
+          </p>
+        )}
         <UploadContext.Provider
           value={{
             track: (path) => tracked.current.push(path),
@@ -333,17 +343,19 @@ export function Editor({
             >
               미리보기
             </button>
-            <button
-              disabled={busy || pending > 0}
-              className="primary"
-              onClick={() => save()}
-            >
-              저장
-            </button>
-            {p && (
+            {!isDraft && (
               <button
                 disabled={busy || pending > 0}
-                className="publish"
+                className="primary"
+                onClick={() => save()}
+              >
+                저장
+              </button>
+            )}
+            {p && p.status !== "published" && (
+              <button
+                disabled={busy || pending > 0}
+                className={isDraft ? "primary" : "publish"}
                 onClick={() => save("published")}
               >
                 저장 및 공개

@@ -4,6 +4,7 @@ import { hasSession } from "./session";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { prefix, schema } from "./model";
+import { publicProjects } from "./public-projects";
 import example from "./preview.json";
 
 const samples = schema.parse(example);
@@ -29,27 +30,33 @@ export async function snapshot(db: ReturnType<typeof connect>) {
   if (error) throw new Error("포트폴리오를 불러오지 못했습니다. " + error.code);
   return schema.parse(data);
 }
+// Use the visitor's RLS view for each request, even if a page snapshot is cached.
+export async function isPublishedFile(path: string) {
+  if (!url || !key) return false;
+  const { data, error } = await connect(key).rpc(prefix + "referenced", {
+    path,
+  });
+  return !error && data === true;
+}
 const live = unstable_cache(
   async () => snapshot(connect(key)),
-  ["portfolio-public-v2"],
+  ["portfolio-public-v3", url],
   { tags: ["portfolio"], revalidate: 60 },
 );
 export const visit = cache(async () => {
+  const local = process.env.NODE_ENV === "development";
   const site =
-    url && key ? await live() : { ...samples, projects: [], media: [] };
-  if (site.projects.length || process.env.SHOW_LOCAL_SAMPLES === "false")
-    return site;
-
-  // Only bundled examples can fill an empty public list. Never read CMS drafts.
-  const fallback = {
-    ...site,
-    projects: samples.projects,
-    media: samples.media,
-  };
-  if (process.env.NODE_ENV !== "development") return fallback;
+    !url || !key
+      ? { ...samples, projects: [], media: [] }
+      : local
+        ? await snapshot(connect(key))
+        : await live();
+  const showSamples = process.env.SHOW_LOCAL_SAMPLES !== "false";
+  const view = publicProjects(site, showSamples ? samples : undefined);
+  if (!local || !showSamples || site.projects.length) return view;
 
   return {
-    ...fallback,
+    ...view,
     about: {
       ...site.about,
       skills: site.about.skills.length

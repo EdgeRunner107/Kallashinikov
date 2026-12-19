@@ -98,6 +98,8 @@ createServer(async (req, res) => {
       return send({}, 201);
     }
     if (path.startsWith("/storage/v1/object/")) {
+      if (path.includes("/ksh-portfolio-private/") && !privileged)
+        return send({}, 404);
       if (req.method === "DELETE" && privileged) {
         return send(
           JSON.parse(buffer).prefixes.map((name) => {

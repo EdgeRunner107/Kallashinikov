@@ -499,12 +499,20 @@ header {
   align-items: flex-start;
   min-width: 0;
 }
+.projectIndex {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 2vw, 40px);
+  margin-bottom: clamp(8px, 0.86vw, 16px);
+}
+.projectIndex .sample {
+  padding: 4px 8px;
+}
 .seq {
   font: 900 clamp(20px, 2.05vw, 38px)/1 var(--display);
   color: var(--color-primary);
   position: relative;
   padding: 0 0.2em 0.18em 0;
-  margin-bottom: 0.42em;
   letter-spacing: 0.01em;
 }
 .seq:after {
@@ -538,6 +546,26 @@ header {
 }
 .info .action {
   margin-top: clamp(16px, 2vw, 42px);
+}
+@media (min-width: 721px) {
+  .project:not(:has(.gallery)) .info {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 4vw;
+  }
+  .project:not(:has(.gallery)) .projectIndex,
+  .project:not(:has(.gallery)) .action {
+    margin: 0;
+  }
+  .project:not(:has(.gallery)) .action {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .project:not(:has(.gallery)) .info :is(p, small) {
+    grid-column: 2 / -1;
+  }
 }
 .gallery {
   position: relative;
@@ -1373,8 +1401,11 @@ footer i {
   }
   .info .seq {
     width: fit-content;
-    margin-bottom: 0;
     font-size: 16px;
+  }
+  .info .projectIndex,
+  .project:not(:has(.gallery)) .info {
+    margin-bottom: 0;
   }
   .info h3,
   .info h3.mid,

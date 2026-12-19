@@ -14,7 +14,11 @@ import { Asset, Uploader } from "./upload";
 import { Photo, Thumb } from "../media";
 import { useState } from "react";
 export type Props = { site: Site; change: (s: Site) => void };
-const status = { draft: "임시저장", published: "공개", private: "비공개" };
+export const projectStatus = {
+  draft: "임시저장",
+  published: "공개",
+  private: "비공개",
+};
 export function List({ site, change }: Props) {
   const [search, filter] = useState("");
   const list = site.projects.filter((p) =>
@@ -54,8 +58,8 @@ export function List({ site, change }: Props) {
         />
       </div>
       <p className="help">
-        순서 변경과 복제, 삭제 후 저장을 눌러 반영하세요. 복제한 프로젝트는 저장
-        후 편집할 수 있습니다.
+        홈페이지에 표시하려면 프로젝트를 수정하고 ‘저장 및 공개’를 누르세요.
+        순서 변경, 복제, 삭제는 저장 후 반영됩니다.
       </p>
       <Sort
         items={list}
@@ -86,7 +90,7 @@ export function List({ site, change }: Props) {
               <div className="grow">
                 <strong>{p.title}</strong>
                 <small>
-                  {status[p.status]} {p.sample ? "· 샘플" : ""} · 이미지{" "}
+                  {projectStatus[p.status]} {p.sample ? "· 샘플" : ""} · 이미지{" "}
                   {images.length} · 영상 {media.length - images.length} ·{" "}
                   {p.updated_at?.slice(0, 10)}
                 </small>
@@ -168,7 +172,7 @@ export function ProjectEdit({ site, p, change }: Props & { p: Project }) {
         <Select
           label="공개 상태"
           value={p.status}
-          options={status}
+          options={projectStatus}
           onChange={(v) => update({ status: v })}
         />
         <Select

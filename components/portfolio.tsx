@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useEffect, type CSSProperties } from "react";
 import {
   ArrowUpRight,
@@ -160,19 +161,22 @@ function Hero({ hero: h }: { hero: Site["settings"]["hero_settings"] }) {
   );
 }
 function Projects({ site }: { site: Site }) {
+  const samplesOnly =
+    site.projects.length > 0 && site.projects.every((p) => p.sample);
   return (
     <section className="projects" id="projects">
       <CyberSectionTitle text="PROJECTS" count={site.projects.length}>
-        {site.projects.some((p) => p.sample) && (
-          <span className="sample">샘플</span>
-        )}
+        {samplesOnly && <span className="sample">샘플</span>}
       </CyberSectionTitle>
       {site.projects.map((p, i) => (
         <article key={p.id} className="project">
           <div className="info">
-            <div className="seq">
-              <CyberCounter value={i + 1} />
-              {p.is_featured && <span aria-label="대표 프로젝트"> ★</span>}
+            <div className="projectIndex">
+              <div className="seq">
+                <CyberCounter value={i + 1} />
+                {p.is_featured && <span aria-label="대표 프로젝트"> ★</span>}
+              </div>
+              {p.sample && !samplesOnly && <span className="sample">샘플</span>}
             </div>
             <h3
               className={
@@ -431,6 +435,14 @@ function Contact({ site }: { site: Site }) {
     </main>
   );
 }
+const updates = "ksh-portfolio-updates";
+export function notifyPortfolioSaved(revision: number) {
+  if (typeof BroadcastChannel === "undefined") return;
+  const channel = new BroadcastChannel(updates);
+  channel.postMessage(revision);
+  channel.close();
+}
+
 export function Portfolio({
   site,
   path,
@@ -443,10 +455,20 @@ export function Portfolio({
   const s = site.settings,
     t = s.theme_settings,
     p = site.projects.find((p) => "projects/" + p.slug === path);
+  const router = useRouter();
+  useEffect(() => {
+    if (preview || typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel(updates);
+    channel.onmessage = ({ data }) => {
+      if (typeof data === "number" && data > s.revision) router.refresh();
+    };
+    return () => channel.close();
+  }, [preview, router, s.revision]);
   const sampleAbout =
     process.env.NODE_ENV === "development" &&
     path === "about" &&
-    site.projects.some((project) => project.sample);
+    site.projects.length > 0 &&
+    site.projects.every((project) => project.sample);
   const style = {
     "--bg": t.bg,
     "--color-primary": t.primary,
